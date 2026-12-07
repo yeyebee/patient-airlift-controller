@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>환자 에어리프트 · 결선과 동작</title>
+<style>
+:root{--paper:#f3f4ef;--white:#fdfef9;--ink:#182f30;--muted:#516361;--rule:#c6d1c9;--teal:#006451;--panel:#173b3b;--mint:#a2e6cc;--mono:"IBM Plex Mono",Consolas,monospace;--body:"Inter","Malgun Gothic",system-ui,sans-serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 var(--body);word-break:keep-all}
+main,header,nav{max-width:1010px;margin:auto}
+.wrap{padding:0 clamp(16px,4vw,48px)}
+header{padding:clamp(34px,7vw,72px) 0 28px;border-bottom:2px solid var(--ink)}
+.meta,.mono,.log time,.pin-id,.reading strong,.speed{font-family:var(--mono)}
+.meta{margin:0 0 8px;color:var(--teal);font-size:.82rem}
+h1,h2,h3,p,figure{margin:0}
+h1{font-size:clamp(31px,5.5vw,57px);letter-spacing:-.075em;line-height:1.15}
+h2{font-size:clamp(23px,3.3vw,32px);letter-spacing:-.055em;line-height:1.3}
+h3{font-size:1rem}
+header p:last-child{margin-top:14px;color:var(--muted)}
+nav{display:flex;gap:23px;padding:13px 0;flex-wrap:wrap;border-bottom:1px solid var(--rule)}
+a{color:var(--teal);text-underline-offset:4px}
+nav a{font-weight:650;text-decoration:none;font-size:.91rem}
+a:hover{text-decoration:underline}
+section{margin:38px 0 52px;scroll-margin:16px}
+.cap{margin:5px 0 17px;color:var(--muted);font-size:.92rem}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid #e68a28;outline-offset:3px}
+.sim{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);border:1px solid var(--rule);border-radius:16px;overflow:hidden;background:var(--white)}
+.console{background:var(--panel);color:#f6faf3;padding:clamp(18px,3vw,30px);display:grid;gap:20px;align-content:start}
+.statusbar,.sim-tools,.log li,.pin-info header,.board-tit{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.statusbar{align-items:flex-start}
+.statusbar strong{display:block;font-size:clamp(20px,2.8vw,27px);line-height:1.35}
+.statusbar small,.subtle{color:#bbd4ce;font-size:.83rem}
+.led-set{display:flex;align-items:center;gap:8px;white-space:nowrap;color:#d6e9df;font-size:.83rem}
+.led{display:inline-block;width:16px;height:16px;border-radius:50%;border:1px solid #91a49b;background:#273431}
+.led.blue{background:#75b0ff;box-shadow:0 0 9px #75b0ff80}.led.red{background:#ff877d;box-shadow:0 0 9px #ff877d80}.led.green{background:#73e7a4;box-shadow:0 0 9px #73e7a480}
+.gauges,.keys{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gauge{min-width:0;border:1px solid #547571;border-radius:10px;padding:13px;overflow:hidden;background:#123031}
+.gauge figcaption{display:flex;justify-content:space-between;align-items:baseline;gap:4px;color:#e2eee8;font-size:.78rem}
+.gauge figcaption b{font:600 .93rem var(--mono);color:var(--mint)}
+.dial{width:106px;height:54px;margin:14px auto 3px;position:relative;border:2px solid #7da89f;border-bottom:1px solid #52746b;border-radius:110px 110px 0 0}
+.dial:after{content:"";position:absolute;width:8px;height:8px;background:var(--mint);border-radius:50%;left:calc(50% - 4px);bottom:-4px}
+.needle{display:block;position:absolute;height:3px;width:44px;background:var(--mint);left:calc(50% - 44px);bottom:-1px;transform-origin:100% 50%;transform:rotate(var(--angle))}
+.reading{text-align:center}.reading strong{font-size:1.4rem}
+.key{padding:12px 5px;border:1px solid #a4c2b8;border-radius:8px;font-weight:750;background:#e5f3e8;color:#123f37}
+.key span{display:block;font-weight:500;font-size:.79rem}.key:disabled{opacity:.53;cursor:default}
+.signal{display:flex;flex-wrap:wrap;gap:6px 18px;border-top:1px solid #4d706a;padding-top:12px;font-size:.85rem}
+.signal b{color:var(--mint);font-family:var(--mono)}
+.trace{padding:clamp(18px,3vw,28px);min-width:0}
+.trace h3{font-size:1.05rem}
+.sim-tools{flex-wrap:wrap;border-bottom:1px solid var(--rule);padding-bottom:12px;margin-bottom:12px}
+.controls{display:flex;align-items:center;gap:4px}
+.mini{border:1px solid var(--rule);border-radius:5px;background:var(--white);padding:3px 7px;font-size:.8rem}
+.mini[aria-pressed=true]{background:var(--teal);color:white;border-color:var(--teal)}
+.log{padding:0;margin:0;height:234px;overflow:auto;list-style:none}
+.log li{justify-content:flex-start;align-items:baseline;border-bottom:1px dotted var(--rule);padding:6px 0;font-size:.85rem}
+.log time{color:var(--teal);min-width:4em;font-size:.76rem}
+.wires{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);background:var(--white);border:1px solid var(--rule);border-radius:16px;overflow:hidden}
+.board-wrap{background:#dfebe4;padding:23px clamp(15px,4vw,50px)}
+.board-tit{margin:0 auto 6px;max-width:300px;color:#48625a;font-size:.75rem}
+.board{position:relative;max-width:300px;margin:auto;background:#205452;color:#e8f4eb;border:3px solid #123e3b;border-radius:13px;padding:17px 10px 12px;display:grid;grid-template-columns:1fr 1fr;gap:2px 32px}
+.board:before{content:"";position:absolute;width:36px;height:12px;border:2px solid #a8b2a7;background:#d9e0d7;top:-5px;left:50%;transform:translateX(-50%);border-radius:2px}
+.board:after{content:"";position:absolute;top:44%;left:50%;width:26px;height:26px;background:#203735;border:3px dotted #87a297;transform:translateX(-50%) rotate(45deg);pointer-events:none}
+.pin{height:23px;display:flex;align-items:center;gap:6px;border:0;background:none;color:inherit;font:600 .77rem var(--mono);border-radius:4px;padding:0 4px;min-width:0}
+.pin:nth-child(even){flex-direction:row-reverse}
+.pin:before{content:"";width:8px;height:8px;border-radius:50%;background:#e8c27a;flex:none}
+span.pin{opacity:.55}.pin[aria-pressed=true]{background:var(--mint);color:#0b4036}
+.pin-info{align-self:center;padding:clamp(20px,4vw,43px)}
+.pin-id{display:block;font-size:2.3rem;color:var(--teal);line-height:1.2}
+.pin-info h3{font-size:1.23rem;margin:8px 0}
+.pin-info p{color:var(--muted)}
+.tables{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);gap:24px}
+.tablewrap{margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:.87rem;line-height:1.5}
+th,td{padding:8px 6px;text-align:left;border-bottom:1px solid var(--rule);vertical-align:top}
+thead th{background:#e1e7df}tbody th{white-space:nowrap}
+.note{font-size:.85rem;color:var(--muted);margin-top:12px}
+footer{border-top:1px solid var(--rule);padding:15px 0 35px;color:var(--muted);font-size:.85rem}
+@media(max-width:760px){.sim,.wires,.tables{grid-template-columns:1fr}.log{height:148px}.board-wrap{padding:20px 30px}.pin-info{padding:18px 24px}.board{max-width:260px}}
+@media(max-width:385px){.console{padding:15px}.gauge{padding:10px 5px}.dial{width:86px;height:44px}.needle{width:35px;left:calc(50% - 35px)}.statusbar{flex-wrap:wrap}.tables{gap:19px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{body{font-size:10pt}.wrap{padding:0}header{padding:0 0 12px}nav,.controls,.keys{display:none}section{margin:16px 0;break-inside:avoid}.sim,.wires,.tables{grid-template-columns:1fr 1fr}.console,.gauge,.board{-webkit-print-color-adjust:exact;print-color-adjust:exact}.log{height:auto}}
+</style>
+</head>
+<body><div class="wrap">
+<header>
+  <p class="meta">Arduino Nano / main_v3</p>
+  <h1>환자 에어리프트<br>결선과 동작</h1>
+  <p>배기는 튜브에 공기를 넣고, 흡기는 튜브 안의 공기를 바깥으로 내보냅니다.</p>
+</header>
+<nav aria-label="카드 목차"><a href="#simulation">동작 시뮬레이터</a><a href="#wiring">핀 결선</a><a href="#lookup">결선표와 상태등</a></nav>
+<main>
+<section id="simulation"><h2>동작 시뮬레이터</h2>
+<p class="cap">부팅을 마친 파란불에서 시작합니다. 운전 중에는 어느 버튼이든 한 번 눌러 정지할 수 있습니다.</p>
+<div class="sim" id="sim-panel">
+ <div class="console">
+  <div class="statusbar"><div><strong id="status" role="status">대기</strong><small id="phase-detail">버튼으로 시작 가능</small></div><div class="led-set"><i id="led" class="led blue"></i><span id="lamp-text">파랑</span></div></div>
+  <div class="gauges">
+   <figure class="gauge"><figcaption><b>D10</b><span id="hold10">해제</span></figcaption><div class="dial" aria-hidden="true"><i class="needle" id="needle10"></i></div><div class="reading"><strong id="angle10">90°</strong></div></figure>
+   <figure class="gauge"><figcaption><b>D11</b><span id="hold11">해제</span></figcaption><div class="dial" aria-hidden="true"><i class="needle" id="needle11"></i></div><div class="reading"><strong id="angle11">45°</strong></div></figure>
+  </div>
+  <div class="keys"><button type="button" class="key" id="exhaust">D2 배기<span>튜브에 주입</span></button><button type="button" class="key" id="intake">D3 흡기<span>튜브 밖으로 배출</span></button></div>
+  <div class="signal"><span>D4 접점 <b id="contact">해제</b></span><span>D12 BUSY <b id="busy">HIGH</b></span></div>
+ </div>
+ <div class="trace"><div class="sim-tools"><h3>최근 동작</h3><div class="controls" role="group" aria-label="모의 실행 제어"><button type="button" class="mini speed" data-speed="1" aria-pressed="true">1×</button><button type="button" class="mini speed" data-speed="8" aria-pressed="false">8×</button><button type="button" class="mini" id="reset">초기화</button></div></div><ol id="log" class="log" aria-label="최근 동작부터 표시한 경과 시간과 기록"></ol></div>
+</div>
+<p class="note">계기는 지령각을 표시합니다. 음성은 파일 길이만큼 BUSY를 모의하며, 60초는 펌프 시작 더블클릭을 뗀 순간부터 셉니다.</p>
+</section>
+<section id="wiring"><h2>핀 결선</h2><p class="cap">보드의 핀을 선택하면 연결 방향과 배선 방법을 볼 수 있습니다.</p>
+<div class="wires"><div class="board-wrap"><div class="board-tit"><span>Arduino Nano</span><span>USB ↑</span></div><div id="board" class="board" role="group" aria-label="Nano 핀 선택"></div></div>
+<div class="pin-info" aria-live="polite"><strong id="pin-id" class="pin-id">D4</strong><h3 id="pin-label"></h3><p id="pin-note"></p></div></div>
+</section>
+<section id="lookup"><h2>결선표와 상태등</h2><div class="tables"><div class="tablewrap"><table><thead><tr><th>핀</th><th>연결</th></tr></thead><tbody id="pin-table"></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th>RGB</th><th>상태</th><th>버튼</th></tr></thead><tbody>
+<tr><th>파랑</th><td>대기</td><td>동작 시작</td></tr><tr><th>초록</th><td>배기 · 튜브에 주입</td><td>정지</td></tr><tr><th>빨강</th><td>흡기 · 튜브 밖으로 배출</td><td>정지</td></tr><tr><th>꺼짐</th><td>준비 또는 종료 중</td><td>잠김</td></tr></tbody></table>
+<p class="note">DFPlayer는 5 V를 사용하고 스피커는 SPK1과 SPK2 사이에 연결합니다. 서보 두 개에는 외부 5–6 V를 공급하고 Nano와 GND를 공유합니다.</p>
+<p class="note">펌프 명령은 D4 접점으로만 전달합니다. 실제 모터 회전 여부를 읽는 별도 신호는 없습니다.</p></div></div>
+</section>
+<footer><a href="blog-post.md">제작기</a> · <a href="../main_v3/main_v3.ino">main_v3 펌웨어</a></footer>
+</main></div>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+const wiring = {
+ D2:["배기 버튼","버튼 반대쪽은 GND입니다. 내부 풀업을 사용하며 LOW일 때 눌림으로 읽습니다. 파란불에서 누르면 튜브에 공기를 넣습니다."],
+ D3:["흡기 버튼","버튼 반대쪽은 GND입니다. 내부 풀업을 사용합니다. 파란불에서 누르면 튜브 안의 공기를 바깥으로 내보냅니다."],
+ D4:["펌프 PCB 택트 접점","누르면 GND가 되는 저전압 접점용입니다. Nano는 누를 때 LOW로 당기고, 해제하면 고임피던스 입력으로 돌립니다. PCB와 GND를 공유하고 해제 전압이 Nano 입력 범위인지 확인합니다."],
+ D5:["RGB 빨강","RGB 모듈의 R에 연결합니다. 흡기 운전 중 정지 입력을 받을 때 켜집니다. 저항이 없는 모듈은 색상마다 직렬 저항을 사용합니다."],
+ D6:["RGB 초록","RGB 모듈의 G에 연결합니다. 배기 운전 중 정지 입력을 받을 때 켜집니다. 기본 설정은 공통 음극입니다."],
+ D7:["RGB 파랑","RGB 모듈의 B에 연결합니다. 부팅이나 종료 처리가 끝나 새 동작을 시작할 수 있을 때 켜집니다."],
+ D8:["DFPlayer TX → Nano RX","DFPlayer의 TX를 Nano의 소프트웨어 시리얼 RX(D8)에 연결합니다. 통신 속도는 9600 baud입니다."],
+ D9:["Nano TX → DFPlayer RX","Nano D9에서 1 kΩ 직렬 저항을 거쳐 DFPlayer RX에 연결합니다."],
+ D10:["첫 번째 MG996R 신호","배기 90°, 흡기 0°입니다. 흡기로 전환하면 시계 방향으로 움직입니다. 각 모드에서 마지막 지령 뒤 1초 유지하고 해제합니다."],
+ D11:["두 번째 MG996R 신호","배기 45°, 흡기 90°입니다. 흡기로 전환하면 반시계 방향으로 움직입니다. 흡기 종료 후에도 90° 유지 신호를 보내며, 다음 배기를 시작할 때 먼저 해제합니다."],
+ D12:["DFPlayer BUSY → Nano","LOW이면 재생 중입니다. 시작 음성이 끝나 HIGH로 돌아온 것을 확인해야 펌프 더블클릭을 보냅니다."],
+ "5V":["DFPlayer 전원","DFPlayer VCC에 5 V를 공급합니다. 서보 전원은 외부 5–6 V를 사용합니다."],
+ GND:["공통 접지","Nano, 서보 전원, 펌프 PCB 택트 접지, DFPlayer의 기준 전위를 연결합니다. 두 모드 버튼의 반대쪽과 공통 음극 RGB도 GND입니다."]
+};
+const left = ["D13","3V3","REF","A0","A1","A2","A3","A4","A5","A6","A7","5V","RST","GND","VIN"];
+const right = ["D12","D11","D10","D9","D8","D7","D6","D5","D4","D3","D2","GND","RST","RX0","TX1"];
+function selectPin(pin) {
+ el("pin-id").textContent = pin;
+ [el("pin-label").textContent,el("pin-note").textContent] = wiring[pin];
+ document.querySelectorAll("[data-pin]").forEach(b => b.setAttribute("aria-pressed",String(b.dataset.pin === pin)));
+}
+left.forEach((name,row) => {
+ for (const pin of [name,right[row]]) {
+  const item = document.createElement(wiring[pin] ? "button" : "span");
+  item.className = "pin"; item.textContent = pin;
+  if (wiring[pin]) {
+   item.type = "button"; item.dataset.pin = pin; item.setAttribute("aria-label",pin+" "+wiring[pin][0]);
+   item.addEventListener("click",() => selectPin(pin));
+  }
+  el("board").append(item);
+ }
+});
+for (const [pin,[label]] of Object.entries(wiring)) {
+ const row = el("pin-table").insertRow();
+ const heading = document.createElement("th"); heading.scope = "row"; heading.textContent = pin; row.append(heading);
+ row.insertCell().textContent = label;
+}
+selectPin("D4");
+
+const modes = {
+ exhaust:{name:"배기",flow:"튜브에 공기 주입",angles:[90,45],lamp:"green"},
+ intake:{name:"흡기",flow:"튜브 안의 공기를 바깥으로 배출",angles:[0,90],lamp:"red"}
+};
+const lamps = {blue:"파랑",green:"초록",red:"빨강",off:"꺼짐"};
+let s, speed = 1, lastTick = performance.now();
+function log(message) {
+ const row = document.createElement("li"), time = document.createElement("time");
+ time.textContent = (s.now/1000).toFixed(2)+" s"; row.append(time,document.createTextNode(message));
+ const list = el("log"); list.prepend(row);
+ if (list.children.length > 80) list.lastElementChild.remove();
+ list.scrollTop = 0;
+}
+function reset() {
+ s = {now:0, phase:"idle", mode:null, due:Infinity, angles:[90,45], attached:[false,false],
+      d4:false,busy:false,lastStart:-Infinity,servo:0,from:0,target:0,began:0};
+ lastTick = performance.now();
+ el("log").replaceChildren(); log("부팅 완료 · 배기 홈 위치"); render();
+}
+function phase(name,ms,message) {
+ s.phase = name; s.due = s.now + ms;
+ if (message) log(message);
+}
+function beginServo(index) {
+ s.servo = index; s.attached[index] = true;
+ s.from = s.angles[index]; s.target = modes[s.mode].angles[index]; s.began = s.now;
+ phase("move",6*Math.abs(s.target-s.from),"D"+(10+index)+" → "+s.target+"° 지령");
+}
+function button(mode) {
+ advanceClock();
+ if (s.phase === "run") stop("버튼 정지");
+ else if (s.phase === "idle") {
+  s.mode = mode; log(modes[mode].name+" 시작");
+  if (mode === "exhaust" && s.attached[1]) {s.attached[1] = false; log("배기 전환 · D11 유지 해제");}
+  beginServo(0);
+ }
+ advance(0); render();
+}
+function stop(reason) {
+ const gap = Math.max(0,2000-(s.now-s.lastStart));
+ phase("stopGap",gap,reason+(gap ? " · 클릭 간격 확보" : ""));
+}
+function edge() {
+ switch (s.phase) {
+  case "move":
+   s.angles[s.servo] = s.target; phase("settle",1000); break;
+  case "settle":
+   s.attached[s.servo] = s.servo === 1 && s.mode === "intake";
+   log("D"+(10+s.servo)+(s.attached[s.servo] ? " 위치 유지" : " 해제"));
+   if (s.servo === 0) beginServo(1);
+   else {s.busy = true; phase("startVoice",3265,"0001.mp3 · 동작을 시작합니다.");}
+   break;
+  case "startVoice":
+   s.busy = false; s.d4 = true; phase("first",80,"D4 시작 클릭 1"); break;
+  case "first":
+   s.d4 = false; phase("between",100); break;
+  case "between":
+   s.d4 = true; phase("second",80,"D4 시작 클릭 2"); break;
+  case "second":
+   s.d4 = false; s.lastStart = s.now; phase("run",60000,"시작 명령 완료 · 정지 가능"); break;
+  case "run": stop("60초 경과 · 자동 정지"); break;
+  case "stopGap":
+   s.d4 = true; phase("stopDown",160,"D4 정지 클릭"); break;
+  case "stopDown":
+   s.d4 = false; s.busy = true; phase("stopVoice",3291,"0002.mp3 · 동작을 종료합니다."); break;
+  case "stopVoice":
+   s.busy = false; s.mode = null; phase("idle",Infinity,"대기 · 새 입력 가능"); break;
+ }
+}
+function advance(dt) {
+ const end = s.now + dt;
+ while (s.due <= end) {s.now = s.due; edge();}
+ s.now = end;
+ if (s.phase === "move") {
+  s.angles[s.servo] = s.from + Math.sign(s.target-s.from)*Math.floor((s.now-s.began)/6);
+ }
+}
+function advanceClock() {
+ const now = performance.now();
+ advance((now-lastTick)*speed); lastTick = now;
+}
+const descriptions = {
+ idle:"새 동작을 시작할 수 있습니다.",move:"서보 지령각을 변경하고 있습니다.",settle:"마지막 지령 뒤 1초간 유지합니다.",
+ startVoice:"시작 음성을 재생하고 있습니다.",first:"시작 접점을 누르고 있습니다.",between:"시작 클릭 사이 100 ms입니다.",
+ second:"두 번째 시작 접점을 누르고 있습니다.",stopGap:"시작과 정지 클릭 사이 2초를 확보합니다.",
+ stopDown:"정지 접점을 160 ms 누릅니다.",stopVoice:"종료 음성을 재생하고 있습니다."
+};
+function render() {
+ const mode = modes[s.mode], running = s.phase === "run", idle = s.phase === "idle";
+ const stopping = ["stopGap","stopDown","stopVoice"].includes(s.phase);
+ const state = idle ? "대기" : mode.name+(running ? " 운전" : stopping ? " 종료 중" : " 준비 중");
+ const lamp = idle ? "blue" : running ? mode.lamp : "off";
+ if (el("status").textContent !== state) el("status").textContent = state;
+ el("phase-detail").textContent = running ? mode.flow+" · 남은 "+Math.ceil((s.due-s.now)/1000)+"초" : descriptions[s.phase];
+ el("led").className = "led "+lamp; el("lamp-text").textContent = lamps[lamp];
+ s.angles.forEach((angle,i) => {
+  const pin = i+10;
+  el("angle"+pin).textContent = angle+"°"; el("needle"+pin).style.setProperty("--angle",angle+"deg");
+  el("hold"+pin).textContent = s.attached[i] ? "신호 유지" : "해제";
+ });
+ el("busy").textContent = s.busy ? "LOW" : "HIGH";
+ el("contact").textContent = s.d4 ? "누름" : "해제";
+ el("exhaust").disabled = el("intake").disabled = !(idle || running);
+}
+for (const mode of Object.keys(modes)) el(mode).addEventListener("click",() => button(mode));
+document.querySelectorAll("[data-speed]").forEach(key => key.addEventListener("click",() => {
+ advanceClock(); speed = Number(key.dataset.speed);
+ document.querySelectorAll("[data-speed]").forEach(b => b.setAttribute("aria-pressed",String(b === key))); render();
+}));
+el("reset").addEventListener("click",reset); reset();
+setInterval(() => { advanceClock(); render(); },50);
+</script></body></html>
