@@ -1,10 +1,10 @@
 # 환자 에어리프트 컨트롤러
 
-[![튜브와 호스, 두 버튼이 달린 에어리프트 컨트롤러의 전체 모습](docs/airlift-system.jpg)](https://youtu.be/mHcM1L43Kh4)
+[![튜브와 호스, 두 버튼이 달린 에어리프트 컨트롤러의 전체 모습](docs/airlift-system.jpg)](https://youtu.be/LRgmn125AiI)
 
 Arduino Nano가 서보 두 개로 공기 경로를 정한 뒤 기성 에어 펌프를 조작하는 시제품이다. **배기(D2)** 를 누르면 튜브에 공기를 넣고, **흡기(D3)** 를 누르면 튜브 안의 공기를 바깥으로 내보낸다. 가동 중에는 어느 버튼으로든 정지할 수 있다.
 
-[작동 영상](https://youtu.be/mHcM1L43Kh4) · [개발 영상](https://youtu.be/r1VZrZyIxqM)
+**[쇼케이스 영상 보기](https://youtu.be/LRgmn125AiI)** · [작동 영상](https://youtu.be/mHcM1L43Kh4) · [개발 영상](https://youtu.be/r1VZrZyIxqM)
 
 | 컨트롤러 내부 | 공기 경로를 바꾸는 서보와 기어 |
 |---|---|
